@@ -35,6 +35,7 @@ export class KingdomScene extends Phaser.Scene {
   private lastEmittedNearStageId: string | null = null;
   private fountainRipple!: Phaser.GameObjects.Arc;
   private chicken!: Phaser.GameObjects.Container;
+  private villagers: Phaser.GameObjects.Container[] = [];
 
   private moveSpeed = 190;
   private paused = false;
@@ -87,6 +88,7 @@ export class KingdomScene extends Phaser.Scene {
     ];
 
     this.houseVisuals = this.houses.map((house, index) => this.drawHouse(house, index + 1));
+    this.drawVillageCharacters();
     this.drawPerimeterTrees();
 
     this.add.text(850, 490, "✦ Praça da Fonte ✦", {
@@ -507,10 +509,20 @@ export class KingdomScene extends Phaser.Scene {
       // Ground shadow
       g.fillStyle(0x233824, 0.32).fillEllipse(house.x, house.y + 44, 138, 36);
 
-      // Timber-framed cottage walls
+      // Stone foundation and warm plaster walls
+      g.fillStyle(0x263b27, 0.28).fillEllipse(house.x + 4, house.y + 43, 146, 34);
+      g.fillStyle(0x77736a, 1).fillRoundedRect(house.x - 56, house.y + 30, 112, 20, 4);
+      g.fillStyle(0xaaa49a, 1).fillRect(house.x - 51, house.y + 33, 102, 12);
+      for (let stone = 0; stone < 6; stone++) {
+        g.lineStyle(1.5, 0x66635c, 0.8).lineBetween(house.x - 48 + stone * 17, house.y + 34, house.x - 48 + stone * 17, house.y + 44);
+      }
       g.fillStyle(0x7c5438, 1).fillRect(house.x - 52, house.y - 24, 104, 68);
-      g.fillStyle(0x9c6c49, 1).fillRect(house.x - 46, house.y - 20, 92, 60);
+      g.fillStyle(0xc99b6b, 1).fillRect(house.x - 46, house.y - 20, 92, 60);
       g.lineStyle(3, 0x452c1b, 1).strokeRect(house.x - 52, house.y - 24, 104, 68);
+      g.lineStyle(5, 0x70472d, 1);
+      g.lineBetween(house.x - 45, house.y - 17, house.x - 45, house.y + 35);
+      g.lineBetween(house.x + 45, house.y - 17, house.x + 45, house.y + 35);
+      g.lineBetween(house.x - 48, house.y + 1, house.x + 48, house.y + 1);
 
       // Chimney
       if (house.hasChimney) {
@@ -529,17 +541,31 @@ export class KingdomScene extends Phaser.Scene {
       g.fillTriangle(house.x - 46, house.y - 22, house.x, house.y - 74, house.x + 12, house.y - 22);
       g.lineStyle(3, 0x3a2417, 1);
       g.strokeTriangle(house.x - 64, house.y - 22, house.x, house.y - 84, house.x + 64, house.y - 22);
+      g.lineStyle(2, roofPalette.dark, 0.9);
+      for (let row = 0; row < 3; row++) {
+        const y = house.y - 36 + row * 12;
+        const half = 48 - row * 12;
+        g.lineBetween(house.x - half, y, house.x + half, y);
+      }
+      g.fillStyle(0xe8c17a, 1).fillCircle(house.x, house.y - 68, 4);
 
-      // Door & glowing blue windows + flower box
-      g.fillStyle(0x5a3b26, 1).fillRoundedRect(house.x - 14, house.y + 6, 26, 38, { tl: 10, tr: 10, bl: 0, br: 0 });
-      g.fillStyle(0xe5b953, 1).fillCircle(house.x + 6, house.y + 25, 2.5);
+      // Arched wooden door, iron handle and warm windows
+      g.fillStyle(0x4b2d1b, 1).fillRoundedRect(house.x - 16, house.y + 3, 32, 43, { tl: 14, tr: 14, bl: 1, br: 1 });
+      g.fillStyle(0x98643a, 1).fillRoundedRect(house.x - 12, house.y + 7, 24, 37, { tl: 11, tr: 11, bl: 1, br: 1 });
+      g.lineStyle(2, 0x684326, 1).lineBetween(house.x, house.y + 10, house.x, house.y + 42);
+      g.fillStyle(0xf3cf72, 1).fillCircle(house.x + 7, house.y + 26, 2.5);
 
-      g.fillStyle(0x63c0f5, 1);
-      g.fillRect(house.x - 40, house.y - 8, 19, 18);
-      g.fillRect(house.x + 20, house.y - 8, 19, 18);
-      g.lineStyle(2, 0x3b2517, 1);
+      g.fillStyle(0xf7cf78, 1);
+      g.fillRoundedRect(house.x - 40, house.y - 8, 19, 18, 3);
+      g.fillRoundedRect(house.x + 20, house.y - 8, 19, 18, 3);
+      g.fillStyle(0x75b9d0, 0.9);
+      g.fillRect(house.x - 37, house.y - 5, 13, 12);
+      g.fillRect(house.x + 23, house.y - 5, 13, 12);
+      g.lineStyle(2.5, 0x3b2517, 1);
       g.strokeRect(house.x - 40, house.y - 8, 19, 18);
       g.strokeRect(house.x + 20, house.y - 8, 19, 18);
+      g.lineBetween(house.x - 30.5, house.y - 7, house.x - 30.5, house.y + 9);
+      g.lineBetween(house.x + 29.5, house.y - 7, house.x + 29.5, house.y + 9);
 
       // Flower box under left window
       g.fillStyle(0x4d7e3e, 1).fillRect(house.x - 42, house.y + 10, 23, 7);
@@ -606,17 +632,52 @@ export class KingdomScene extends Phaser.Scene {
   }
 
   private createPlayer(x: number, y: number) {
-    const shadow = this.add.ellipse(0, 18, 34, 14, 0x1e321f, 0.38);
-    const cloak = this.add.circle(0, 2, 16, 0x2e5e8c).setStrokeStyle(2.5, 0xf7e4b2);
-    const belt = this.add.rectangle(0, 6, 22, 5, 0x744d2a);
-    const head = this.add.circle(0, -17, 11.5, 0xf3c79b).setStrokeStyle(2, 0x4c3624);
-    const eyes = this.add.circle(-4, -17, 1.8, 0x2a1d14);
-    const eyes2 = this.add.circle(4, -17, 1.8, 0x2a1d14);
-    const hatBrim = this.add.ellipse(0, -26, 30, 9, 0x5c4287).setStrokeStyle(2, 0xe8cc7b);
-    const hatCone = this.add.triangle(0, -37, -11, 10, 0, -14, 11, 10, 0x6f519f).setStrokeStyle(2, 0xe8cc7b);
+    const shadow = this.add.ellipse(0, 20, 38, 15, 0x17291b, 0.42);
+    const leftBoot = this.add.ellipse(-8, 14, 12, 9, 0x49301f).setStrokeStyle(1.5, 0x24180f);
+    const rightBoot = this.add.ellipse(8, 14, 12, 9, 0x49301f).setStrokeStyle(1.5, 0x24180f);
+    const legs = this.add.rectangle(0, 10, 19, 12, 0x4d6680).setStrokeStyle(1.5, 0x26384a);
+    const tunic = this.add.ellipse(0, 1, 31, 34, 0x2e6d91).setStrokeStyle(2.5, 0xf4d58a);
+    const tunicPanel = this.add.triangle(0, 10, -12, -5, 12, -5, 0, 15, 0x245574);
+    const belt = this.add.rectangle(0, 5, 25, 5, 0x8b5a2b).setStrokeStyle(1, 0x4a2d18);
+    const buckle = this.add.rectangle(0, 5, 5, 5, 0xf1c75b).setStrokeStyle(1, 0x6c4a1c);
+    const backpack = this.add.rectangle(-15, 1, 9, 18, 0x9a6234).setStrokeStyle(2, 0x54351f);
+    const head = this.add.circle(0, -20, 12, 0xf2c69b).setStrokeStyle(2, 0x543724);
+    const hair = this.add.ellipse(0, -28, 22, 10, 0x70452b);
+    const fringe = this.add.triangle(-5, -25, -8, -5, 5, -8, 2, 2, 0x70452b);
+    const ear = this.add.circle(-11, -19, 3, 0xe7ad83);
+    const eye = this.add.circle(-4, -19, 1.8, 0x2a1d14);
+    const eye2 = this.add.circle(4, -19, 1.8, 0x2a1d14);
+    const smile = this.add.arc(0, -15, 5, 20, 160, false, 0x8f4e3e).setStrokeStyle(1.3, 0x8f4e3e);
+    const hatBrim = this.add.ellipse(0, -29, 30, 8, 0x65478e).setStrokeStyle(2, 0xf0d27d);
+    const hatCone = this.add.triangle(0, -39, -10, 9, 0, -14, 10, 9, 0x8060b1).setStrokeStyle(2, 0xf0d27d);
+    const feather = this.add.ellipse(8, -44, 6, 15, 0xe65e55).setAngle(28);
 
-    this.playerBodyVisual = this.add.container(0, 0, [cloak, belt, head, eyes, eyes2, hatBrim, hatCone]);
+    this.playerBodyVisual = this.add.container(0, 0, [backpack, legs, leftBoot, rightBoot, tunic, tunicPanel, belt, buckle, head, ear, hair, fringe, eye, eye2, smile, hatBrim, hatCone, feather]);
     return this.add.container(x, y, [shadow, this.playerBodyVisual]).setDepth(y);
+  }
+
+  private drawVillageCharacters() {
+    const makeVillager = (x: number, y: number, tunicColor: number, hairColor: number, hatColor?: number) => {
+      const shadow = this.add.ellipse(0, 17, 31, 12, 0x1d2c1d, 0.35);
+      const body = this.add.ellipse(0, 2, 25, 29, tunicColor).setStrokeStyle(2, 0x49321f);
+      const belt = this.add.rectangle(0, 7, 19, 4, 0x76502b);
+      const head = this.add.circle(0, -17, 10, 0xf0c49a).setStrokeStyle(1.5, 0x65452d);
+      const hair = this.add.ellipse(0, -24, 19, 9, hairColor);
+      const eye = this.add.circle(-3, -17, 1.3, 0x2b2018);
+      const eye2 = this.add.circle(3, -17, 1.3, 0x2b2018);
+      const hat = hatColor === undefined ? null : this.add.ellipse(0, -27, 25, 8, hatColor).setStrokeStyle(1.5, 0x4a321d);
+      const cap = hatColor === undefined ? null : this.add.triangle(0, -32, -8, 6, 0, -10, 8, 6, hatColor);
+      const parts = [shadow, body, belt, head, hair, eye, eye2, ...(hat ? [hat] : []), ...(cap ? [cap] : [])];
+      const villager = this.add.container(x, y, parts).setDepth(y);
+      this.villagers.push(villager);
+      this.add.circle(x, y - 36, 3, 0xffe49a, 0.85).setDepth(y + 1);
+    };
+
+    makeVillager(640, 575, 0x9b5548, 0x563521, 0x477c54);
+    makeVillager(1050, 585, 0x4d7897, 0x6b432a);
+    makeVillager(455, 650, 0xc18a43, 0x493020, 0x9a4938);
+    makeVillager(1280, 575, 0x7b659d, 0x4d3023);
+    makeVillager(900, 820, 0x6d985e, 0x80502f, 0x426b87);
   }
 
   private applySyncState(payload: SceneSyncPayload) {
@@ -710,6 +771,9 @@ export class KingdomScene extends Phaser.Scene {
       if (this.chicken) {
         this.chicken.x = 765 + Math.sin(this.animClock * 0.45) * 18;
       }
+      this.villagers.forEach((villager, index) => {
+        villager.y += Math.sin(this.animClock * 1.4 + index * 1.7) * 0.035;
+      });
 
       for (const visual of this.houseVisuals) {
         if (visual.guidanceBeacon.visible) {
